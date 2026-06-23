@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>회의록 액션 아이템 추출기</title>
+    <style>
+        :root {
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --success: #10b981;
+            --success-hover: #059669;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #cbd5e1;
+            --accent-bg: #f8fafc;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        header h1 {
+            font-size: 2.25rem;
+            color: #0f172a;
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        @media (min-width: 1024px) {
+            .grid-layout {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            padding: 2rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.25rem;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+            color: #334155;
+        }
+
+        .input-control {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            color: var(--text-main);
+        }
+
+        .input-control:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        textarea.input-control {
+            resize: vertical;
+            min-height: 300px;
+            font-family: inherit;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-success {
+            background-color: var(--success);
+            color: white;
+            margin-top: 1rem;
+        }
+
+        .btn-success:hover {
+            background-color: var(--success-hover);
+        }
+
+        .btn:disabled {
+            background-color: #cbd5e1;
+            color: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            margin-top: 1rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.95rem;
+        }
+
+        th {
+            background-color: var(--accent-bg);
+            color: #334155;
+            font-weight: 600;
+            padding: 0.75rem 1rem;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: top;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .badge-assignee {
+            background-color: #e0f2fe;
+            color: #0369a1;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 0.85rem;
+            display: inline-block;
+        }
+
+        .badge-deadline {
+            background-color: #fef3c7;
+            color: #b45309;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 0.85rem;
+            display: inline-block;
+        }
+
+        .status-message {
+            padding: 1rem;
+            border-radius: 8px;
+            background-color: var(--accent-bg);
+            color: var(--text-muted);
+            text-align: center;
+            font-style: italic;
+        }
+
+        .error-message {
+            background-color: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            display: none;
+        }
+
+        .api-key-wrapper {
+            position: relative;
+        }
+
+        .api-key-wrapper input {
+            padding-right: 2.75rem;
+        }
+
+        .toggle-visibility {
+            position: absolute;
+            right: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            padding: 0;
+            line-height: 1;
+        }
+
+        .key-warning {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+            background-color: #fffbeb;
+            border: 1px solid #fcd34d;
+            border-radius: 6px;
+            padding: 0.6rem 0.75rem;
+            margin-top: 0.5rem;
+            font-size: 0.82rem;
+            color: #92400e;
+            line-height: 1.4;
+        }
+
+        .spinner {
+            display: none;
+            width: 24px;
+            height: 24px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>📝 회의록 액션 아이템 자동 추출기</h1>
+        <p>회의록을 입력하면 AI가 담당자와 기한이 명시된 할 일 목록을 구조화하여 정렬합니다.</p>
+    </header>
+
+    <div class="grid-layout">
+        <!-- 입력 섹션 -->
+        <div class="card">
+            <div class="card-title">📥 회의록 및 설정 입력</div>
+            
+            <div class="form-group">
+                <label for="api-key">Gemini API Key</label>
+                <div class="api-key-wrapper">
+                    <input type="password" id="api-key" class="input-control" placeholder="AI Studio에서 발급받은 API 키를 입력하세요">
+                    <button class="toggle-visibility" id="toggle-key" type="button" title="키 표시/숨김">👁️</button>
+                </div>
+                <div class="key-warning">
+                    ⚠️ API 키는 브라우저에서 직접 전송됩니다. 개인 기기에서만 사용하고, Google Cloud Console에서 HTTP 레퍼러 제한을 설정하여 유출을 방지하세요.
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="minutes-input">회의록 내용</label>
+                <textarea id="minutes-input" class="input-control" placeholder="여기에 회의록 텍스트를 붙여넣으세요.">예시 회의록:
+- 김철수 팀장은 이번 주 금요일까지 마케팅 기획안 초안을 작성하여 공유하기로 함.
+- 이영희 대리는 다음 주 화요일(6/30)까지 경쟁사 분석 보고서 취합 완료 필요.
+- 차주 수요일 전체 미팅 전까지 디자인 시안이 나와야 하므로, 박민수 과장이 피드백 반영하여 수정 바람.</textarea>
+            </div>
+
+            <button id="extract-btn" class="btn btn-primary">
+                <span class="spinner" id="btn-spinner"></span>
+                <span id="btn-text">⚡ 액션 아이템 추출하기</span>
+            </button>
+            
+            <div id="error-box" class="error-message"></div>
+        </div>
+
+        <!-- 출력 섹션 -->
+        <div class="card">
+            <div class="card-title">📋 추출 결과 (Action Items)</div>
+            
+            <div id="status-placeholder" class="status-message">
+                왼쪽 창에 회의록을 입력한 후 '액션 아이템 추출하기' 버튼을 누르세요.
+            </div>
+
+            <div id="result-container" style="display: none;">
+                <div class="table-container">
+                    <table id="result-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 20%;">담당자</th>
+                                <th style="width: 55%;">할 일 (Action Item)</th>
+                                <th style="width: 25%;">기한 (Deadline)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="result-body">
+                            <!-- 결과 데이터 동적 삽입 -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <button id="download-btn" class="btn btn-success">📥 CSV 파일로 다운로드</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let extractedData = [];
+
+    // ── API 키 표시/숨김 토글 ──────────────────────────────────────────────
+    const apiKeyInput = document.getElementById('api-key');
+    document.getElementById('toggle-key').addEventListener('click', () => {
+        const isPassword = apiKeyInput.type === 'password';
+        apiKeyInput.type = isPassword ? 'text' : 'password';
+    });
+
+    // sessionStorage로 API 키 유지 (페이지 새로고침 시 재입력 불필요, 탭 닫으면 삭제)
+    const STORAGE_KEY = 'gemini_api_key_session';
+    const savedKey = sessionStorage.getItem(STORAGE_KEY);
+    if (savedKey) apiKeyInput.value = savedKey;
+
+    apiKeyInput.addEventListener('input', () => {
+        sessionStorage.setItem(STORAGE_KEY, apiKeyInput.value.trim());
+    });
+
+    // ── 액션 아이템 추출 ──────────────────────────────────────────────────
+    document.getElementById('extract-btn').addEventListener('click', async () => {
+        const apiKey = apiKeyInput.value.trim();
+        const minutesText = document.getElementById('minutes-input').value.trim();
+
+        const errorBox = document.getElementById('error-box');
+        const spinner = document.getElementById('btn-spinner');
+        const btnText = document.getElementById('btn-text');
+        const extractBtn = document.getElementById('extract-btn');
+        const statusPlaceholder = document.getElementById('status-placeholder');
+        const resultContainer = document.getElementById('result-container');
+        const resultBody = document.getElementById('result-body');
+
+        errorBox.style.display = 'none';
+
+        if (!apiKey) { showError('Gemini API Key를 입력해 주세요.'); return; }
+        if (!minutesText) { showError('회의록 내용을 입력해 주세요.'); return; }
+
+        extractBtn.disabled = true;
+        spinner.style.display = 'block';
+        btnText.textContent = '분석 및 데이터 구조화 진행 중...';
+        statusPlaceholder.textContent = 'AI가 회의록을 분석하고 있습니다. 잠시만 기다려주세요...';
+        statusPlaceholder.style.display = 'block';
+        resultContainer.style.display = 'none';
+
+        // 현재 날짜를 프롬프트에 주입하여 상대적 날짜 추론 정확도 향상
+        const today = new Date();
+        const todayStr = today.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+
+        try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{
+                        parts: [{
+                            text: `오늘 날짜는 ${todayStr}입니다. 이 날짜를 기준으로 '이번 주', '다음 주', '내일' 등 상대적 표현을 실제 날짜(예: 2025년 6월 27일 금요일)로 변환하세요.
+
+다음 회의록을 분석하여 각 구성원이 수행해야 할 '할 일(액션 아이템)', '담당자', '기한'을 빠짐없이 추출해 주세요. 맥락상 암묵적으로 지정된 기한이나 담당자가 있다면 추론하여 작성하되, 전혀 알 수 없는 경우에만 '미정'으로 처리하세요.
+
+[회의록 내용]
+${minutesText}`
+                        }]
+                    }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "object",
+                            properties: {
+                                action_items: {
+                                    type: "array",
+                                    items: {
+                                        type: "object",
+                                        properties: {
+                                            task:     { type: "string", description: "수행해야 할 구체적인 할 일 또는 액션 아이템" },
+                                            assignee: { type: "string", description: "해당 업무의 담당자 이름 (명시되지 않은 경우 '미정')" },
+                                            deadline: { type: "string", description: "업무 완료 기한 (상대적 표현은 실제 날짜로 변환, 알 수 없는 경우 '미정')" }
+                                        },
+                                        required: ["task", "assignee", "deadline"]
+                                    }
+                                }
+                            },
+                            required: ["action_items"]
+                        },
+                        temperature: 0.1
+                    }
+                })
+            });
+
+            if (!response.ok) {
+                let errorMsg = 'API 요청 중 오류가 발생했습니다.';
+                try {
+                    const errorData = await response.json();
+                    errorMsg = errorData.error?.message || errorMsg;
+                } catch (_) {}
+                throw new Error(`[HTTP ${response.status}] ${errorMsg}`);
+            }
+
+            const resData = await response.json();
+
+            // ── 방어적 응답 파싱 ──────────────────────────────────────────
+            const candidates = resData.candidates;
+            if (!candidates || candidates.length === 0) {
+                const blockReason = resData.promptFeedback?.blockReason;
+                throw new Error(blockReason
+                    ? `요청이 차단되었습니다: ${blockReason}`
+                    : 'AI 응답에 candidates가 없습니다. 회의록 내용을 확인해 주세요.');
+            }
+
+            const candidate = candidates[0];
+            if (candidate.finishReason && candidate.finishReason !== 'STOP') {
+                throw new Error(`응답이 정상적으로 완료되지 않았습니다. (사유: ${candidate.finishReason})`);
+            }
+
+            const parts = candidate.content?.parts;
+            if (!parts || parts.length === 0 || !parts[0].text) {
+                throw new Error('AI 응답 본문이 비어 있습니다. 잠시 후 다시 시도해 주세요.');
+            }
+
+            let parsedData;
+            try {
+                parsedData = JSON.parse(parts[0].text);
+            } catch (_) {
+                throw new Error('AI 응답을 JSON으로 파싱하는 데 실패했습니다. 잠시 후 다시 시도해 주세요.');
+            }
+
+            extractedData = Array.isArray(parsedData.action_items) ? parsedData.action_items : [];
+
+            if (extractedData.length === 0) {
+                statusPlaceholder.textContent = '추출된 액션 아이템이 없습니다. 회의록 내용을 확인해 주세요.';
+                statusPlaceholder.style.display = 'block';
+            } else {
+                statusPlaceholder.style.display = 'none';
+                resultBody.innerHTML = '';
+
+                extractedData.forEach(item => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td><span class="badge-assignee">${escapeHtml(item.assignee)}</span></td>
+                        <td>${escapeHtml(item.task)}</td>
+                        <td><span class="badge-deadline">${escapeHtml(item.deadline)}</span></td>
+                    `;
+                    resultBody.appendChild(row);
+                });
+
+                resultContainer.style.display = 'block';
+            }
+
+        } catch (error) {
+            showError(error.message);
+            statusPlaceholder.textContent = '오류가 발생하여 분석을 완료하지 못했습니다.';
+            statusPlaceholder.style.display = 'block';
+        } finally {
+            extractBtn.disabled = false;
+            spinner.style.display = 'none';
+            btnText.textContent = '⚡ 액션 아이템 추출하기';
+        }
+    });
+
+    // ── CSV 다운로드 ──────────────────────────────────────────────────────
+    document.getElementById('download-btn').addEventListener('click', () => {
+        if (extractedData.length === 0) return;
+
+        let csvContent = "﻿"; // Excel 한글 깨짐 방지 BOM
+        csvContent += "담당자,할 일 (Action Item),기한 (Deadline)\r\n";
+
+        extractedData.forEach(item => {
+            const assignee = item.assignee.replace(/"/g, '""');
+            const task     = item.task.replace(/"/g, '""');
+            const deadline = item.deadline.replace(/"/g, '""');
+            csvContent += `"${assignee}","${task}","${deadline}"\r\n`;
+        });
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'action_items.csv';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    });
+
+    // ── 유틸리티 ─────────────────────────────────────────────────────────
+    function showError(message) {
+        const errorBox = document.getElementById('error-box');
+        errorBox.textContent = `⚠️ 오류: ${message}`;
+        errorBox.style.display = 'block';
+    }
+
+    function escapeHtml(text) {
+        return String(text)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+</script>
+
+</body>
+</html>
